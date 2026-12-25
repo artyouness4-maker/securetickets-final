@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecureTickets</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <strong>SecureTickets</strong>
+    <nav id="nav" hidden>
+      <button type="button" class="link" id="nav-tickets">Tickets</button>
+      <button type="button" class="link" id="nav-admin" hidden>Administration</button>
+      <span id="whoami"></span>
+      <button type="button" class="link" id="logout">Déconnexion</button>
+    </nav>
+  </header>
+
+  <main>
+    <p id="message" role="status" hidden></p>
+
+    <section id="view-auth" class="narrow" hidden>
+      <h1 id="auth-title">Connexion</h1>
+      <form id="auth-form">
+        <label>Email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label>Mot de passe
+          <input name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+        <p class="hint" id="password-hint" hidden>12 caractères minimum.</p>
+        <button id="auth-submit">Se connecter</button>
+      </form>
+      <button type="button" class="link" id="auth-switch">Créer un compte</button>
+    </section>
+
+    <section id="view-tickets" hidden>
+      <h1 id="tickets-title">Mes tickets</h1>
+      <details>
+        <summary>Nouveau ticket</summary>
+        <form id="ticket-form">
+          <label>Titre <input name="title" maxlength="120" required></label>
+          <label>Description <textarea name="description" rows="4" maxlength="5000" required></textarea></label>
+          <label>Priorité
+            <select name="priority">
+              <option value="LOW">Basse</option>
+              <option value="MEDIUM" selected>Moyenne</option>
+              <option value="HIGH">Haute</option>
+            </select></label>
+          <button>Créer le ticket</button>
+        </form>
+      </details>
+      <ul id="ticket-list" class="rows"></ul>
+      <div class="pager">
+        <button type="button" id="prev">Précédent</button>
+        <span id="page-info"></span>
+        <button type="button" id="next">Suivant</button>
+      </div>
+    </section>
+
+    <section id="view-ticket" hidden>
+      <button type="button" class="link" id="back">Retour aux tickets</button>
+      <h1 id="t-title"></h1>
+      <p id="t-meta" class="hint"></p>
+      <p id="t-description" class="text"></p>
+      <div id="t-actions" class="actions"></div>
+      <h2>Commentaires</h2>
+      <ul id="comment-list" class="rows"></ul>
+      <form id="comment-form">
+        <label>Votre commentaire <textarea name="body" rows="3" maxlength="2000" required></textarea></label>
+        <label class="check" id="internal-label" hidden>
+          <input name="internal" type="checkbox"> Note interne, invisible pour le client</label>
+        <button>Envoyer</button>
+      </form>
+    </section>
+
+    <section id="view-admin" hidden>
+      <h1>Administration</h1>
+      <h2>Utilisateurs</h2>
+      <ul id="user-list" class="rows"></ul>
+      <h2>Journal de sécurité</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Date</th><th>Action</th><th>Auteur</th><th>Cible</th></tr></thead>
+          <tbody id="audit-list"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

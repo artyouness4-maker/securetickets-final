@@ -1,0 +1,58 @@
+name: Deploiement Cloud Run
+
+# Lance a la main depuis l'onglet Actions, une fois gcp/setup.sh execute
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # jeton OIDC temporaire : aucune cle Google stockee dans GitHub
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      REGION: ${{ vars.GCP_REGION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn -B verify
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: github-deployer@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Construire et publier l'image
+        run: |
+          echo "IMAGE=$REGION-docker.pkg.dev/$PROJECT/securetickets/app:$GITHUB_SHA" >> "$GITHUB_ENV"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$REGION-docker.pkg.dev/$PROJECT/securetickets/app:$GITHUB_SHA" .
+      - name: Scanner l'image avant publication
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Deployer
+        run: |
+          docker push "$IMAGE"
+          DB_URL="jdbc:postgresql:///securetickets?cloudSqlInstance=$PROJECT:$REGION:securetickets-db&socketFactory=com.google.cloud.sql.postgres.SocketFactory"
+          # max-instances=1 : les sessions et le compteur anti force brute sont en memoire
+          gcloud run deploy securetickets \
+            --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
+            --service-account "securetickets-run@$PROJECT.iam.gserviceaccount.com" \
+            --memory 1Gi --max-instances 1 \
+            --set-env-vars "^@^SPRING_PROFILES_ACTIVE=cloud@DB_USER=tickets@DB_URL=$DB_URL" \
+            --set-secrets "DB_PASSWORD=db-password:latest,ADMIN_EMAIL=admin-email:latest,ADMIN_PASSWORD=admin-password:latest"
